@@ -13,8 +13,9 @@ The way to customise is a numbered patch in `patches/jellyfin-web/`, as for "TV 
 ## Decisions (maintainer, 2026-12-20)
 
 - Abyss is the **default** theme and must work on TV (the LG webOS app, which runs the web client),
-  phone and desktop. "TV cinema" stays selectable.
-- Fonts are loaded from the internet (Google Fonts, jsDelivr), in the theme and in Spotlight: no vendoring.
+  phone and desktop. "TV cinema" stays selectable (removed in 2.11.0).
+- Fonts are loaded from the internet (Google Fonts, jsDelivr), in the theme and in Spotlight: no vendoring
+  (since 2.11.0 the icon font is in the theme, see CLAUDE.md, "Older TV browsers").
 - Frosted glass (`backdrop-filter`) stays as upstream, on TVs too.
 - Quality badges and Spotlight ship together with the theme in **one deployed version, 2.4.0** (2.3.0, the
   theme alone, was published but never deployed).

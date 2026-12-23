@@ -220,16 +220,15 @@ Know these before touching the areas; each has tests under `src/http_tests/` or 
   `CanDelete`: `translation/response_processor.rs` forces it to `false` (inherited from upstream) except for playlists
   and, since 1.3.0, for items of a server where the viewer administers, where the backend's own value is kept.
   Jellyfin 12 reads only the `Authorization` header (not `X-Emby-Authorization`).
-- **"TV cinema" theme and display defaults** (2.2.0, `patches/jellyfin-web/0002-tv-cinema-theme-and-defaults.patch`):
-  a new theme `tvcinema` in the bundled web client (`src/themes/tvcinema/`), registered in `src/themes/index.ts`,
-  `styles.d.ts` and `config.json`; it was the **default** theme up to 2.2.0 (since 2.3.0 the default is "Abyss", below). It is
-  "Dark" everywhere except the TV layout (`.layout-tv`), which gets full-screen backdrops, a large play button, rounded
-  cards and a thin focus ring; the player, menus (action sheets), search, lists and settings follow the same rules
-  (amber accent, white focus with dark text: the `--jf-palette-*` variables are overridden on `html.layout-tv`). The same patch turns **backdrops, theme songs and theme videos on by default**
-  (`userSettings.js`; these settings are per device, so a value the user already saved is kept). Theme songs still play
-  only for items that have theme media on their server. `just ui` (and so `checks` and the integration test) builds the
-  UI **without** the patches; the `Dockerfile` and the CI job `web` apply them. `just ui-patches` checks that they apply
-  in order; to see a patch at work, build the UI with it applied (Node 24) and serve `ui/dist`, or build the image.
+- **Display defaults** (2.2.0, `patches/jellyfin-web/0002-display-defaults.patch`): **backdrops, theme songs and theme
+  videos on by default** (`userSettings.js`; these settings are per device, so a value the user already saved is kept).
+  Theme songs still play only for items that have theme media on their server. `just ui` (and so `checks` and the
+  integration test) builds the UI **without** the patches; the `Dockerfile` and the CI job `web` apply them.
+  `just ui-patches` checks that they apply in order; to see a patch at work, build the UI with it applied (Node 24) and
+  serve `ui/dist`, or build the image. Up to 2.10.x this patch also held the "TV cinema" theme (`tvcinema`), removed in
+  2.11.0: `userSettings.theme()` / `dashboardTheme()` turn a saved `tvcinema` into "no saved theme" (Aurora / "Dark"),
+  because the client asks for `themes/<id>/theme.css` whatever the id and a missing one leaves the page without style.
+  **When removing a theme, always do the same**; keep `tvcinema` in `FORK_THEME_IDS` (0006), old values are still on servers.
 - **"Aurora" theme, the default** (2.3.0 as "Abyss", renamed in 2.7.0; `patches/jellyfin-web/0003-abyss-theme.patch`).
   Only the **display name** changed (`config.json`): the theme id, the folder and the selectors stay `abyss`, so users
   who picked it keep it. Its own background (2.7.0, `theme.scss` `$aurora-background`): dark grey with soft amber /
@@ -248,13 +247,24 @@ Know these before touching the areas; each has tests under `src/http_tests/` or 
   the maintainer's choice; no rings): buttons and tabs are glass at rest and turn white with dark text, slightly larger,
   when focused (so the play button and the active tab, white in abyss.css, are glass on TVs until focused); the focused
   card grows and lifts with a soft shadow instead of abyss.css's outline; TV menus (action sheets: "more", audio,
-  subtitles) are a rounded glass panel in the middle over a darkened page instead of a full-screen list (2.8.0, as
-  "TV cinema" did); in library **grids** the focused card grows 3.5% instead of abyss.css's 10%, which covered the rows
+  subtitles) are a rounded glass panel in the middle over a darkened page instead of a full-screen list (2.8.0);
+  in library **grids** the focused card grows 3.5% instead of abyss.css's 10%, which covered the rows
   above and below (2.8.0); in Italian the play button reads "Riproduci"/"Riprendi"
-  (Abyss writes "Play"/"Resume"). Fonts come from Google Fonts and jsDelivr on purpose (the maintainer's choice), frosted
-  glass is kept on TVs too. The default is set in `config.json` ("TV cinema" stays selectable). To update Abyss, replace
-  `abyss.css` with the new upstream file, redo the one substitution and look at it in the four layouts (TV, phone,
+  (Abyss writes "Play"/"Resume"). The text font comes from Google Fonts on purpose (the maintainer's choice), the icons
+  from the theme's folder since 2.11.0; frosted glass is kept on TVs too. The default is set in `config.json`. To update Abyss, replace
+  `abyss.css` with the new upstream file, redo the substitutions (theme id; icon font URL, in patch 0012) and look at it in the four layouts (TV, phone,
   landscape phone, desktop) before regenerating the patch.
+- **Older TV browsers** (2.11.0, `patches/jellyfin-web/0012-old-tv-browsers.patch`): Aurora must work wherever Jellyfin's own
+  client does (its `browserslist` has Chrome 53 = LG webOS 4.x). Chromium 53 drops `:has()`, `backdrop-filter`,
+  `font-size: revert`, `min()` / `max()`; before, the player's controls had no panel, the year under the posters was tiny
+  and the play button always said "Play". The end of `abyss/theme.scss` gives the same result another way, inside
+  `@supports not (…)` so recent browsers are unchanged; "Resume" uses the class `itemDetailPage-resumable` (set in
+  `itemDetails/index.js`). The icon font is now a file of the theme (`material-icons-round.woff2`, Apache 2.0) instead of
+  jsDelivr: a TV that cannot reach it showed an empty box for **every** icon. Known and accepted: no blur, and "Save"
+  in the settings is not sticky. **To check a change**: Chromium 53 itself, `chromium-browser-snapshots/Linux_x64/403385`
+  on `commondatastorage.googleapis.com`, run in an `ubuntu:16.04` container with Xvfb (it crashes on current
+  distributions) and driven through `--remote-debugging-port`; user agent with `Web0S` for the TV layout. It has no
+  H.264: use a WebM file for the player.
 - **Quality badges** (2.4.0, `patches/jellyfin-web/0004-quality-badges.patch`): `src/scripts/qualityBadges.ts` (imported by
   `src/index.jsx`) watches the page (MutationObserver) for `.card[data-id][data-type]` of playable videos (Movie, Episode,
   Video, MusicVideo), asks `GET /Items?Ids=…&Fields=MediaStreams` once per batch of 50 (legacy `apiClient.getItems`), keeps

@@ -1,0 +1,34 @@
+diff --git a/src/scripts/settings/userSettings.js b/src/scripts/settings/userSettings.js
+index 6528de0..622af08 100644
+--- a/src/scripts/settings/userSettings.js
++++ b/src/scripts/settings/userSettings.js
+@@ -259,7 +259,8 @@ export class UserSettings {
+             return this.set('enableThemeSongs', val.toString(), false);
+         }
+ 
+-        return toBoolean(this.get('enableThemeSongs', false), false);
++        // JellyProxy-NG: on unless the user turns it off
++        return toBoolean(this.get('enableThemeSongs', false), true);
+     }
+ 
+     /**
+@@ -272,7 +273,8 @@ export class UserSettings {
+             return this.set('enableThemeVideos', val.toString(), false);
+         }
+ 
+-        return toBoolean(this.get('enableThemeVideos', false), false);
++        // JellyProxy-NG: on unless the user turns it off
++        return toBoolean(this.get('enableThemeVideos', false), true);
+     }
+ 
+     /**
+@@ -311,7 +313,8 @@ export class UserSettings {
+             return this.set('enableBackdrops', val.toString(), false);
+         }
+ 
+-        return toBoolean(this.get('enableBackdrops', false), false);
++        // JellyProxy-NG: on unless the user turns it off
++        return toBoolean(this.get('enableBackdrops', false), true);
+     }
+ 
+     /**
